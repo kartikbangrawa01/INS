@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Reels Downloader — Instagram & Facebook</title>
+  <style>
+    body { font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial; background:#279ae7; color:#0f172a; display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0 }
+    .card{ background:rgb(159, 244, 23); padding:20px; border-radius:12px; box-shadow:0 6px 20px rgba(2,6,23,0.08); width:100%; max-width:760px }
+    h1{ margin:0 0 8px 0; font-size:20px;color : #241aea}
+    p.small{ color:#475569; margin:0 0 16px 0 }
+    input[type=text]{ width:90%; padding:10px 12px; font-size:15px; border-radius:8px; border:1px solid #e2e8f0 }
+    button{ margin-top:10px; padding:10px 14px; border-radius:8px; border:0; background:#111827; color:white; cursor:pointer }
+    .result{ margin-top:16px }
+    video{ width:100%; max-height:420px; border-radius:8px; background:black }
+    a.download{ display:inline-block; margin-top:8px; padding:8px 12px; border-radius:8px; background:#10b981; color:white; text-decoration:none }
+    .note{ margin-top:12px; color:#e71e1e; font-size:13px }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🤏Reels Downloader — Instagram & Facebook</h1>
+    <p class="small">Paste a public Instagram or Facebook reel/video URL below and click <strong>Get</strong>. The server will try to extract a direct video link from the page's Open Graph tags.</p>
+
+    <input id="url" type="text" placeholder="Paste Instagram or Facebook reel URL here" autocomplete="off" />
+    <div>
+      <button id="btn">Get</button>
+    </div>
+
+    <div class="result" id="result"></div>
+
+    <p class="note"><strong>Note:</strong> This tool works only for publicly accessible content. Do not download copyrighted content without permission. The site may fail on pages that require login or have anti-scraping protection.</p>
+  </div>
+
+<script>
+const btn = document.getElementById('btn');
+const input = document.getElementById('url');
+const result = document.getElementById('result');
+
+btn.addEventListener('click', async ()=>{
+  result.innerHTML = 'Loading...';
+  const url = input.value.trim();
+  if(!url){ result.innerHTML = '<span style="color:#ef4444">Please enter a URL.</span>'; return }
+
+  try{
+    const resp = await fetch('/api/getVideo', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({url})
+    });
+
+    if(!resp.ok){
+      const txt = await resp.text();
+      result.innerHTML = `<span style="color:#ef4444">Server error: ${resp.status} — ${txt}</span>`;
+      return
+    }
+
+    const data = await resp.json();
+    if(!data.video){
+      result.innerHTML = '<span style="color:#ef4444">Could not find a downloadable video URL for that page.</span>';
+      return
+    }
+
+    // Show player and download link
+    result.innerHTML = `\n      <video controls src="${data.video}"></video>\n      <div>\n        <a class=\"download\" href="${data.video}" download>Download video</a>\n      </div>\n      <pre style=\"margin-top:10px;color:#475569;word-break:break-all;\">Direct URL: ${data.video}</pre>`;
+  }catch(err){
+    console.error(err);
+    result.innerHTML = '<span style="color:#ef4444">Request failed. Check console for details.</span>';
+  }
+});
+</script>
+</body>
+</html>
+
+
+
+
