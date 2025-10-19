@@ -1,75 +1,313 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Reels Downloader — Instagram & Facebook</title>
-  <style>
-    body { font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial; background:#279ae7; color:#0f172a; display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0 }
-    .card{ background:rgb(159, 244, 23); padding:20px; border-radius:12px; box-shadow:0 6px 20px rgba(2,6,23,0.08); width:100%; max-width:760px }
-    h1{ margin:0 0 8px 0; font-size:20px;color : #241aea}
-    p.small{ color:#475569; margin:0 0 16px 0 }
-    input[type=text]{ width:90%; padding:10px 12px; font-size:15px; border-radius:8px; border:1px solid #e2e8f0 }
-    button{ margin-top:10px; padding:10px 14px; border-radius:8px; border:0; background:#111827; color:white; cursor:pointer }
-    .result{ margin-top:16px }
-    video{ width:100%; max-height:420px; border-radius:8px; background:black }
-    a.download{ display:inline-block; margin-top:8px; padding:8px 12px; border-radius:8px; background:#10b981; color:white; text-decoration:none }
-    .note{ margin-top:12px; color:#e71e1e; font-size:13px }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Link Extractor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f7f9fb; }
+        .card { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); }
+    </style>
 </head>
-<body>
-  <div class="card">
-    <h1>🤏Reels Downloader — Instagram & Facebook</h1>
-    <p class="small">Paste a public Instagram or Facebook reel/video URL below and click <strong>Get</strong>. The server will try to extract a direct video link from the page's Open Graph tags.</p>
+<body class="p-4 md:p-8 min-h-screen flex items-center justify-center">
 
-    <input id="url" type="text" placeholder="Paste Instagram or Facebook reel URL here" autocomplete="off" />
-    <div>
-      <button id="btn">Get</button>
+    <div class="w-full max-w-3xl bg-white card rounded-xl p-6 md:p-10">
+        <h1 class="text-3xl font-bold text-gray-800 mb-2">Web Video Extractor</h1>
+        <p class="text-gray-500 mb-8">
+            Enter a URL and we'll attempt to find the direct video source link using AI web analysis.
+        </p>
+
+        <div class="space-y-4">
+            <!-- URL Input -->
+            <div>
+                <label for="targetUrl" class="block text-sm font-medium text-gray-700 mb-1">Target URL</label>
+                <input type="url" id="targetUrl" placeholder="e.g., https://example.com/page-with-video" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150" value="https://www.youtube.com/watch?v=F0BwK94Q3D0">
+            </div>
+
+            <!-- Action Button -->
+            <button id="extractButton" class="w-full bg-indigo-600 text-white font-semibold py-3 rounded-lg hover:bg-indigo-700 transition duration-150 disabled:bg-indigo-400 disabled:cursor-not-allowed">
+                Extract Video Link
+            </button>
+
+            <!-- Loading Indicator -->
+            <div id="loading" class="hidden flex items-center justify-center space-x-2 text-indigo-600 pt-4">
+                <svg class="animate-spin h-5 w-5 text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Analyzing webpage using Gemini API...</span>
+            </div>
+        </div>
+
+        <!-- Results Area -->
+        <div id="results" class="mt-8 pt-6 border-t border-gray-200 hidden">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Extraction Results</h2>
+
+            <!-- Video Player -->
+            <div id="videoContainer" class="mb-6 hidden bg-gray-900 rounded-lg overflow-hidden">
+                <!-- Fallback: Embed an iframe for known platforms like YouTube/Vimeo -->
+                <iframe id="videoIframe" class="w-full aspect-video" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+                
+                <!-- Direct Video Player (for MP4 links) -->
+                <video id="videoPlayer" class="w-full hidden" controls preload="metadata"></video>
+            </div>
+
+
+            <!-- Extracted URL -->
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Direct Video Source URL (from AI Analysis)</label>
+                <div class="flex">
+                    <input type="text" id="videoUrlDisplay" readonly class="flex-grow p-3 border border-gray-300 rounded-l-lg bg-gray-50 text-sm overflow-x-auto">
+                    <button id="copyButton" class="bg-gray-200 text-gray-700 font-medium py-3 px-4 rounded-r-lg hover:bg-gray-300 transition duration-150" title="Copy to Clipboard">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" />
+                            <path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Citation Source (Re-added for Gemini Grounding) -->
+            <div id="sourceContainer" class="text-xs text-gray-500 mt-4 border-t pt-4 hidden">
+                <p class="font-medium text-gray-700 mb-1">Source Page Used for Analysis:</p>
+                <a id="sourceLink" target="_blank" class="truncate text-indigo-600 hover:underline"></a>
+            </div>
+
+            <!-- Error/Status Message -->
+            <p id="statusMessage" class="font-medium hidden mt-4"></p>
+        </div>
     </div>
 
-    <div class="result" id="result"></div>
+    <script type="module">
+        // MANDATORY: Firebase Setup (Even if not used for persistence, it must be initialized)
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    <p class="note"><strong>Note:</strong> This tool works only for publicly accessible content. Do not download copyrighted content without permission. The site may fail on pages that require login or have anti-scraping protection.</p>
-  </div>
+        // Global variables provided by the environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
 
-<script>
-const btn = document.getElementById('btn');
-const input = document.getElementById('url');
-const result = document.getElementById('result');
+        let app, auth, db;
 
-btn.addEventListener('click', async ()=>{
-  result.innerHTML = 'Loading...';
-  const url = input.value.trim();
-  if(!url){ result.innerHTML = '<span style="color:#ef4444">Please enter a URL.</span>'; return }
+        async function initializeFirebase() {
+            try {
+                if (Object.keys(firebaseConfig).length > 0) {
+                    app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
 
-  try{
-    const resp = await fetch('/api/getVideo', {
-      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({url})
-    });
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(auth, initialAuthToken);
+                        console.log("Firebase signed in with custom token.");
+                    } else {
+                        await signInAnonymously(auth);
+                        console.log("Firebase signed in anonymously.");
+                    }
+                } else {
+                    console.warn("Firebase configuration is missing.");
+                }
+            } catch (error) {
+                console.error("Firebase initialization failed:", error);
+            }
+        }
 
-    if(!resp.ok){
-      const txt = await resp.text();
-      result.innerHTML = `<span style="color:#ef4444">Server error: ${resp.status} — ${txt}</span>`;
-      return
-    }
+        // --- Video Extraction Logic (Using Gemini API with Search Grounding) ---
 
-    const data = await resp.json();
-    if(!data.video){
-      result.innerHTML = '<span style="color:#ef4444">Could not find a downloadable video URL for that page.</span>';
-      return
-    }
+        // Gemini API Configuration
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
 
-    // Show player and download link
-    result.innerHTML = `\n      <video controls src="${data.video}"></video>\n      <div>\n        <a class=\"download\" href="${data.video}" download>Download video</a>\n      </div>\n      <pre style=\"margin-top:10px;color:#475569;word-break:break-all;\">Direct URL: ${data.video}</pre>`;
-  }catch(err){
-    console.error(err);
-    result.innerHTML = '<span style="color:#ef4444">Request failed. Check console for details.</span>';
-  }
-});
-</script>
+        // System instruction to guide the model to act as the scraper
+        const systemPrompt = "You are a specialized web scraper. The user will provide a URL. Your task is to find the video URL embedded on that page using search grounding, prioritizing the following: 1) Open Graph tags (og:video, og:video:secure_url, og:video:url), 2) The primary <video> tag's src, or 3) Twitter player tags (twitter:player:stream). Respond ONLY with the extracted URL. If no URL is found, respond ONLY with the exact text 'NOT_FOUND'. Do not include any explanation, markdown formatting, or surrounding text.";
+
+        const targetUrlInput = document.getElementById('targetUrl');
+        const extractButton = document.getElementById('extractButton');
+        const loadingDiv = document.getElementById('loading');
+        const resultsDiv = document.getElementById('results');
+        const videoUrlDisplay = document.getElementById('videoUrlDisplay');
+        const videoContainer = document.getElementById('videoContainer');
+        const videoIframe = document.getElementById('videoIframe');
+        const videoPlayer = document.getElementById('videoPlayer');
+        const copyButton = document.getElementById('copyButton');
+        const statusMessage = document.getElementById('statusMessage');
+        const sourceContainer = document.getElementById('sourceContainer');
+        const sourceLink = document.getElementById('sourceLink');
+
+        function showStatus(message, isError = false) {
+            statusMessage.textContent = message;
+            statusMessage.classList.remove('text-red-500', 'text-green-500', 'hidden');
+            statusMessage.classList.add(isError ? 'text-red-500' : 'text-green-500');
+            if (message === '') statusMessage.classList.add('hidden');
+        }
+
+        function showVideo(url) {
+            resultsDiv.classList.remove('hidden');
+            videoContainer.classList.remove('hidden');
+            videoUrlDisplay.value = url;
+            showStatus('Video URL extracted successfully!', false);
+
+            // Hide everything first
+            videoIframe.classList.add('hidden');
+            videoPlayer.classList.add('hidden');
+            videoIframe.src = '';
+            videoPlayer.src = '';
+
+            // Check if it's a known embed platform (e.g., YouTube, Vimeo)
+            if (url.includes('youtube.com') || url.includes('youtu.be')) {
+                let videoId = null;
+                try {
+                    const urlObj = new URL(url);
+                    videoId = urlObj.searchParams.get('v');
+                } catch (e) {
+                    // Fallback for malformed or short URLs
+                    videoId = url.split('/').pop();
+                }
+                
+                if (videoId) {
+                    // Use standard YouTube embed format
+                    videoIframe.src = `https://www.youtube.com/embed/${videoId}`;
+                    videoIframe.classList.remove('hidden');
+                } else {
+                    // Default to iframe if ID extraction fails
+                    videoIframe.src = url;
+                    videoIframe.classList.remove('hidden');
+                }
+            } else if (url.includes('vimeo.com')) {
+                const videoId = url.split('/').pop();
+                videoIframe.src = `https://player.vimeo.com/video/${videoId}`;
+                videoIframe.classList.remove('hidden');
+            }
+            // Check if it's a direct video link (MP4, MOV, etc.)
+            else if (url.match(/\.(mp4|mov|webm|ogg)$/i)) {
+                videoPlayer.src = url;
+                videoPlayer.classList.remove('hidden');
+            }
+            // Default to iframe for unknown embeds/players
+            else {
+                 videoIframe.src = url;
+                 videoIframe.classList.remove('hidden');
+            }
+
+        }
+
+        async function extractVideoLink() {
+            const url = targetUrlInput.value.trim();
+            if (!url) {
+                showStatus('Please enter a valid URL.', true);
+                return;
+            }
+
+            // Reset UI
+            resultsDiv.classList.add('hidden');
+            videoContainer.classList.add('hidden');
+            sourceContainer.classList.add('hidden');
+            showStatus('', false);
+
+            extractButton.disabled = true;
+            loadingDiv.classList.remove('hidden');
+            videoUrlDisplay.value = 'Analyzing...';
+
+            try {
+                const userQuery = `Find the video URL embedded on this page: ${url}`;
+                
+                const payload = {
+                    contents: [{ parts: [{ text: userQuery }] }],
+                    tools: [{ "google_search": {} }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Gemini API request failed with status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+                const rawText = candidate?.content?.parts?.[0]?.text?.trim() || 'NOT_FOUND';
+                const videoUrl = rawText !== 'NOT_FOUND' ? rawText : null;
+
+                // Extract Grounding Sources (for citation)
+                let source = null;
+                const groundingMetadata = candidate?.groundingMetadata;
+                if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                    // We expect the first attribution to be the page used for grounding
+                    source = groundingMetadata.groundingAttributions
+                        .map(attribution => ({
+                            uri: attribution.web?.uri,
+                            title: attribution.web?.title,
+                        }))
+                        .filter(s => s.uri && s.title)[0];
+                }
+
+                if (videoUrl) {
+                    showVideo(videoUrl);
+
+                    if (source) {
+                        sourceContainer.classList.remove('hidden');
+                        sourceLink.href = source.uri;
+                        sourceLink.textContent = `${source.title || source.uri}`;
+                    } else {
+                        sourceContainer.classList.add('hidden');
+                    }
+                } else {
+                    resultsDiv.classList.remove('hidden');
+                    videoUrlDisplay.value = 'N/A';
+                    showStatus('Could not find a direct video link using AI web analysis. The page might block scraping or not use standard video metadata.', true);
+                    videoContainer.classList.add('hidden');
+                    sourceContainer.classList.add('hidden');
+                }
+
+            } catch (error) {
+                console.error('Extraction failed:', error);
+                resultsDiv.classList.remove('hidden');
+                videoUrlDisplay.value = 'Error';
+                showStatus(`Extraction failed: ${error.message}.`, true);
+                videoContainer.classList.add('hidden');
+                sourceContainer.classList.add('hidden');
+            } finally {
+                extractButton.disabled = false;
+                loadingDiv.classList.add('hidden');
+            }
+        }
+
+        function copyToClipboard() {
+            const url = videoUrlDisplay.value;
+            if (url && url !== 'N/A' && url !== 'Error') {
+                // Use execCommand for broader compatibility in canvas environments
+                const tempInput = document.createElement('input');
+                tempInput.value = url;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                try {
+                    document.execCommand('copy');
+                    copyButton.textContent = 'Copied!';
+                    setTimeout(() => { copyButton.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" /><path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z" /></svg>'; }, 2000);
+                } catch (err) {
+                    console.error('Failed to copy text', err);
+                }
+                document.body.removeChild(tempInput);
+            }
+        }
+
+        // Event Listeners
+        extractButton.addEventListener('click', extractVideoLink);
+        copyButton.addEventListener('click', copyToClipboard);
+
+        // Initialization
+        window.onload = () => {
+             initializeFirebase();
+        };
+
+    </script>
 </body>
 </html>
-
-
-
 
